@@ -197,8 +197,7 @@ function Dashboard({
     diskWrites: (metrics.diskWrites || 0) + dirtyWritesCount,
   };
 
-  const handleCopyResults = async () => {
-    const summary = [
+  const buildResultsSummary = () => [
       "System Storage Simulator Results",
       `Algorithm: ${config.algorithm || "LRU"}`,
       `Workload: ${config.workloadType || "Random"}`,
@@ -209,12 +208,27 @@ function Dashboard({
       `Evictions: ${metrics.evictions ?? 0}`,
     ].join("\n");
 
+  const handleCopyResults = async () => {
+    const summary = buildResultsSummary();
+
     try {
       await navigator.clipboard.writeText(summary);
       setCopyStatus("Results copied");
     } catch {
       setCopyStatus("Could not copy results");
     }
+  };
+
+  const handleDownloadResults = () => {
+    const report = new Blob([buildResultsSummary()], { type: "text/plain;charset=utf-8" });
+    const downloadUrl = URL.createObjectURL(report);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "memorysim-results.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(downloadUrl);
   };
 
   return (
@@ -237,6 +251,15 @@ function Dashboard({
             title="Copy a summary of this simulation to the clipboard"
           >
             {copyStatus || "Copy Results"}
+          </button>
+
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleDownloadResults}
+            title="Download a text report of this simulation"
+          >
+            Download Report
           </button>
 
           <button
